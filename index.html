@@ -125,6 +125,9 @@ option{background:#0e2a47;color:#eaf3ff}
   border-radius:7px;padding:0 4px;line-height:1.35;letter-spacing:.2px}
 .act-emoji{font-size:clamp(16px,calc(var(--cw)*.3),38px);line-height:1}
 .act-name{font-size:clamp(9px,calc(var(--cw)*.12),15px);font-weight:900;line-height:1.1;overflow-wrap:anywhere}
+.tag svg,.act-emoji svg{width:1em;height:1em;display:block}
+.tag svg{width:1.15em;height:1.15em}
+.sico svg{width:1.05em;height:1.05em;display:inline-block;vertical-align:-0.16em}
 .tick{position:absolute;top:3px;right:6px;font-size:clamp(11px,calc(var(--cw)*.18),22px);display:none}
 /* completed cards: change background/color directly (no filter/opacity, frame stays vivid) */
 .card.done .front{background:#0a0b0d;border-color:#8f98a5;color:#cfd6de;box-shadow:none}
@@ -309,23 +312,47 @@ option{background:#0e2a47;color:#eaf3ff}
 "use strict";
 /* ═══════════════ DATA ═══════════════ */
 const THEME = "edison";   /* change this one string to rename the game */
-const WORDS = [                          /* 7 English cards — simple definitions */
+const WORDS = [                          /* 7 English cards — very simple definitions */
   {en:"inventor",       def:"a person who makes new things"},
   {en:"phonograph",     def:"an old machine that plays music"},
   {en:"record",         def:"a round disk that plays music"},
-  {en:"electric light", def:"a light bulb that uses electricity"},
+  {en:"electric light", def:"a light that uses electricity"},
   {en:"energy",         def:"power that makes things work"},
-  {en:"screen",         def:"a flat surface that shows pictures"},
-  {en:"batteries",      def:"small objects that store power"}
+  {en:"screen",         def:"a flat part that shows pictures"},
+  {en:"batteries",      def:"small things that store power"}
 ];
+/* ── hand-drawn icons (SVG) so the seesaw and the round spiky virus look right ── */
+function icoSeesaw(){
+  return '<svg viewBox="0 0 100 100" aria-hidden="true">'+
+    '<polygon points="50,54 30,88 70,88" fill="#94a3b8"/>'+
+    '<rect x="6" y="46" width="88" height="10" rx="5" transform="rotate(12 50 51)" fill="#fbbf24"/>'+
+    '<circle cx="14" cy="21" r="7" fill="#60a5fa"/><rect x="9" y="27" width="10" height="12" rx="5" fill="#60a5fa"/>'+
+    '<circle cx="86" cy="36" r="7" fill="#f87171"/><rect x="81" y="42" width="10" height="12" rx="5" fill="#f87171"/>'+
+  '</svg>';
+}
+function icoVirus(){
+  let spikes = "";
+  for(let i=0;i<12;i++){
+    const a = i*Math.PI/6, c = Math.cos(a), s = Math.sin(a);
+    const n = v => v.toFixed(1);
+    spikes += '<line x1="'+n(50+c*26)+'" y1="'+n(50+s*26)+'" x2="'+n(50+c*42)+'" y2="'+n(50+s*42)+
+      '" stroke="#fca5a5" stroke-width="5" stroke-linecap="round"/>'+
+      '<circle cx="'+n(50+c*44)+'" cy="'+n(50+s*44)+'" r="5" fill="#fecaca"/>';
+  }
+  return '<svg viewBox="0 0 100 100" aria-hidden="true">'+ spikes +
+    '<circle cx="50" cy="50" r="27" fill="#dc2626"/>'+
+    '<circle cx="41" cy="43" r="7" fill="#f87171"/><circle cx="60" cy="44" r="6" fill="#f87171"/>'+
+    '<circle cx="50" cy="61" r="7" fill="#f87171"/>'+
+  '</svg>';
+}
 const ACTIONS = [                         /* 8 function cards */
   {kind:"steal",   emoji:"🐴", label:"Steal Points"},
   {kind:"bomb",    emoji:"💣", label:"Bomb"},
   {kind:"jackpot", emoji:"💰", label:"Pot of Gold"},
   {kind:"rocket",  emoji:"🚀", label:"Rocket to 1st"},
-  {kind:"swap",    emoji:"⚖️", label:"Seesaw Swap"},
+  {kind:"swap",    emoji:icoSeesaw(), label:"Seesaw Swap"},
   {kind:"banana",  emoji:"🍌", label:"Banana Last"},
-  {kind:"virus",   emoji:"🦠", label:"Virus: All 0"},
+  {kind:"virus",   emoji:icoVirus(),  label:"Virus: All 0"},
   {kind:"give",    emoji:"❤️", label:"Heart Gift"}
 ];
 const TEAMS = [
@@ -724,8 +751,8 @@ function doAction(c, i){
       const before = TEAMS.map(t=>t.score);
       TEAMS.forEach(t=>{ t.score = 0; });
       sfxVirus();
-      setStatus('🦠 Virus! Every team drops to 0 points');
-      result('🦠 The spiky virus hits everyone! <b>All teams</b> drop to <b>0 points</b> — '+TEAMS.map((t,i)=>t.name+' '+before[i]).join(', ')+' → all <b>0</b>'); finish();
+      setStatus('<span class="sico">'+icoVirus()+'</span> Virus! Every team drops to 0 points');
+      result('<span class="sico">'+icoVirus()+'</span> The round spiky virus hits everyone! <b>All teams</b> drop to <b>0 points</b> — '+TEAMS.map((t,i)=>t.name+' '+before[i]).join(', ')+' → all <b>0</b>'); finish();
       break;
     }
     case "give":
@@ -747,10 +774,10 @@ function doAction(c, i){
       });
       break;
     case "swap":
-      pickTeam('⚖️ Seesaw: which team do you swap scores with?', cur, t=>{
+      pickTeam('Seesaw: which team do you swap scores with?', cur, t=>{
         const tmp = t.score; t.score = team.score; team.score = tmp; sfxClick();
-        setStatus('⚖️ Seesaw! Scores swapped: <b>'+team.name+'</b> ↔ <b>'+t.name+'</b>');
-        result('⚖️ Seesaw! <b>'+team.name+'</b> ↔ <b>'+t.name+'</b> → '+team.name+' <b>'+team.score+'</b>, '+t.name+' <b>'+t.score+'</b>'); finish();
+        setStatus('<span class="sico">'+icoSeesaw()+'</span> Seesaw! Scores swapped: <b>'+team.name+'</b> ↔ <b>'+t.name+'</b>');
+        result('<span class="sico">'+icoSeesaw()+'</span> Seesaw! <b>'+team.name+'</b> ↔ <b>'+t.name+'</b> → '+team.name+' <b>'+team.score+'</b>, '+t.name+' <b>'+t.score+'</b>'); finish();
       });
       break;
   }
